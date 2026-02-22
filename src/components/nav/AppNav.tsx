@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import * as Avatar from '@radix-ui/react-avatar';
+import { useSession } from 'next-auth/react';
 
 import { NavItem } from './NavItem';
 import { IconName, Icon } from '../atoms/Icon';
@@ -24,6 +25,7 @@ const navItems: navLink[] = [
 
 export const DynamicNav: React.FC<Record<string, unknown>> = () => {
   const router = useRouter();
+  const { data: session } = useSession();
   const [isOpen, setIsOpen] = React.useState(true);
   const match = useTailWindResponsive('md');
 
@@ -81,10 +83,17 @@ export const DynamicNav: React.FC<Record<string, unknown>> = () => {
               <Avatar.Avatar className="rounded-full inline-flex  aspect-square w-10">
                 <Avatar.AvatarImage
                   className="rounded-full object-cover"
-                  src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80"
-                  alt="username"
+                  src={
+                    session?.user?.image ||
+                    'https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80'
+                  }
+                  alt={session?.user?.name || 'username'}
                 />
-                <Avatar.AvatarFallback delayMs={600}>SH</Avatar.AvatarFallback>
+                <Avatar.AvatarFallback delayMs={600}>
+                  {session?.user?.name
+                    ? session.user.name.substring(0, 2).toUpperCase()
+                    : 'SH'}
+                </Avatar.AvatarFallback>
               </Avatar.Avatar>
             </div>
             <span
@@ -92,7 +101,9 @@ export const DynamicNav: React.FC<Record<string, unknown>> = () => {
                 isOpen ? 'flex' : 'hidden'
               }`}
             >
-              @username
+              @
+              {session?.user?.name?.toLowerCase().replace(/\s+/g, '') ||
+                'username'}
             </span>
             <div className={`text-gray-300 ${isOpen ? 'flex' : 'hidden'}`}>
               <Icon size={16} icon="SETTINGS" p={0} />

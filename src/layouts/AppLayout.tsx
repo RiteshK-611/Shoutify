@@ -25,9 +25,11 @@ export class AppLayout extends React.Component<LayoutProps> {
           />
           <link rel="icon" href="/favicon.ico" />
         </Head>
-        <div className="flex h-full flex-col sm:flex-row">
+        <div className="flex h-screen flex-col sm:flex-row bg-gray-900 text-gray-100">
           <DynamicNav />
-          <main className="flex-1 px-4">{this.props.children}</main>
+          <main className="flex-1 px-4 overflow-y-auto w-full">
+            {this.props.children}
+          </main>
         </div>
       </>
     );

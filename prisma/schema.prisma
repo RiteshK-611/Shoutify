@@ -53,6 +53,10 @@ model User {
     image         String?
     accounts      Account[]
     sessions      Session[]
+    posts         Post[]
+    events        Event[]
+    sentMessages  Message[] @relation("SentMessages")
+    receivedMessages Message[] @relation("ReceivedMessages")
 }
 
 model VerificationToken {
@@ -61,4 +65,35 @@ model VerificationToken {
     expires    DateTime
 
     @@unique([identifier, token])
+}
+
+model Post {
+    id          String    @id @default(cuid())
+    createdAt   DateTime  @default(now())
+    content     String
+    status      String    @default("PUBLISHED") // "DRAFT", "PUBLISHED", "SCHEDULED"
+    scheduledAt DateTime?
+    threadId    String?   // Used to group multiple posts into a single thread block
+    authorId    String
+    author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+    id          String   @id @default(cuid())
+    createdAt   DateTime @default(now())
+    title       String
+    description String?
+    date        DateTime
+    authorId    String
+    author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+    id          String   @id @default(cuid())
+    createdAt   DateTime @default(now())
+    content     String
+    senderId    String
+    recipientId String
+    sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+    recipient   User     @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
 }

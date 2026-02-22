@@ -14,6 +14,7 @@
     "build-storybook": "build-storybook"
   },
   "dependencies": {
+    "@hello-pangea/dnd": "^18.0.1",
     "@next-auth/prisma-adapter": "^1.0.4",
     "@prisma/client": "^4.2.1",
     "@radix-ui/react-avatar": "1.0.0",
@@ -21,6 +22,7 @@
     "@trpc/next": "^9.27.2",
     "@trpc/react": "^9.27.2",
     "@trpc/server": "^9.27.2",
+    "date-fns": "^4.1.0",
     "next": "12.2.5",
     "next-auth": "^4.10.3",
     "react": "18.2.0",
@@ -32,13 +34,13 @@
   "devDependencies": {
     "@babel/core": "^7.19.1",
     "@storybook/addon-actions": "^6.5.12",
-    "@storybook/addon-essentials": "^6.5.12",
+    "@storybook/addon-essentials": "^7.0.14",
     "@storybook/addon-interactions": "^6.5.12",
     "@storybook/addon-links": "^6.5.12",
     "@storybook/addon-postcss": "^2.0.0",
     "@storybook/builder-webpack5": "^6.5.12",
     "@storybook/manager-webpack5": "^6.5.12",
-    "@storybook/react": "^6.5.12",
+    "@storybook/react": "^7.0.15",
     "@storybook/testing-library": "^0.0.13",
     "@types/node": "18.0.0",
     "@types/react": "18.0.14",
@@ -64,7 +66,7 @@
   },
   "resolutions": {
     "webpack": "^5"
-},
+  },
   "lint-staged": {
     "*.{js,css,md,ts,tsx}": [
       "eslint --fix",
