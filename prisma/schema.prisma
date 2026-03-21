@@ -55,6 +55,7 @@ model User {
     sessions      Session[]
     posts         Post[]
     events        Event[]
+    settings      UserSettings?
     sentMessages  Message[] @relation("SentMessages")
     receivedMessages Message[] @relation("ReceivedMessages")
 }
@@ -68,14 +69,19 @@ model VerificationToken {
 }
 
 model Post {
-    id          String    @id @default(cuid())
-    createdAt   DateTime  @default(now())
-    content     String
-    status      String    @default("PUBLISHED") // "DRAFT", "PUBLISHED", "SCHEDULED"
-    scheduledAt DateTime?
-    threadId    String?   // Used to group multiple posts into a single thread block
-    authorId    String
-    author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+    id             String    @id @default(cuid())
+    createdAt      DateTime  @default(now())
+    content        String
+    status         String    @default("PUBLISHED") // "DRAFT", "PUBLISHED", "SCHEDULED"
+    scheduledAt    DateTime?
+    threadId       String?   // Used to group multiple posts into a single thread block
+    originalPostId String?   // Used for auto-reposting
+    authorId       String
+    author         User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+    likes          Int       @default(0)
+    retweets       Int       @default(0)
+    replies        Int       @default(0)
+    impressions    Int       @default(0)
 }
 
 model Event {
@@ -96,4 +102,14 @@ model Message {
     recipientId String
     sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
     recipient   User     @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+}
+
+model UserSettings {
+    id                String  @id @default(cuid())
+    userId            String  @unique
+    user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    niche             String?
+    targetAudience    String?
+    dailyPostCount    Int     @default(3)
+    autoRepostEnabled Boolean @default(false)
 }

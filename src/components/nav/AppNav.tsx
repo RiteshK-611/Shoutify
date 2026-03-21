@@ -21,6 +21,7 @@ const navItems: navLink[] = [
   { href: '/queue', icon: 'LIST', text: 'Queue' },
   { href: '/drafts', icon: 'EDIT', text: 'Drafts' },
   { href: '/analytics', icon: 'LINE_CHART', text: 'Analytics' },
+  { href: '/growth', icon: 'CHAT_POLL', text: 'Growth' },
 ];
 
 export const DynamicNav: React.FC<Record<string, unknown>> = () => {

@@ -17,14 +17,15 @@ export const Composer: React.FC<ComposerProps> = ({ editThreadId }) => {
   const [quote, setQuote] = React.useState('');
   const [scheduledTime, setScheduledTime] = React.useState('');
 
+  // AI Assistant State
+  const [showAI, setShowAI] = React.useState(false);
+  const [aiTone, setAiTone] = React.useState('Professional');
+  const [aiLanguage, setAiLanguage] = React.useState('English');
+
   useEffect(() => {
     const quote = getQuote();
     setQuote(`${quote.quote} - ${quote.author}`);
     setScheduledTime(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
-  }, []);
-  useEffect(() => {
-    const quote = getQuote();
-    setQuote(`${quote.quote} - ${quote.author}`);
   }, []);
 
   const ctx = trpc.useContext();
@@ -58,6 +59,42 @@ export const Composer: React.FC<ComposerProps> = ({ editThreadId }) => {
   const updateThread = trpc.useMutation(['post.updateThread'], {
     onSuccess: onSuccessCallback,
   });
+
+  const generateContent = trpc.useMutation(['post.generateContent'], {
+    onSuccess: (data) => {
+      const newMessages = [...messages];
+      newMessages[0] = data.content; // Replace the first message with AI generated content
+      setMessages(newMessages);
+      setShowAI(false);
+    },
+  });
+
+  const { refetch: fetchOptimalTime, isFetching: isFetchingTime } =
+    trpc.useQuery(['post.getOptimalScheduleTime'], {
+      enabled: false,
+      onSuccess: (data) => {
+        if (data.scheduledAt) {
+          setScheduledTime(
+            format(new Date(data.scheduledAt), "yyyy-MM-dd'T'HH:mm"),
+          );
+        }
+      },
+    });
+
+  const { data: dailyPlan, isLoading: isLoadingPlan } = trpc.useQuery([
+    'post.getDailyPostPlan',
+  ]);
+
+  const handleGenerateAI = () => {
+    // Treat the first message box as the prompt for the AI
+    if (messages[0]) {
+      generateContent.mutate({
+        prompt: messages[0],
+        tone: aiTone,
+        language: aiLanguage,
+      });
+    }
+  };
 
   const getValidMessages = () =>
     messages.filter((m) => m && m.trim().length > 0 && m.length <= 280);
@@ -157,7 +194,68 @@ export const Composer: React.FC<ComposerProps> = ({ editThreadId }) => {
           <h2 className="text-3xl font-bold">
             Create {messages.length > 1 ? 'Thread' : 'Post'}
           </h2>
+          <Button
+            variant="secondary"
+            title="Toggle AI Assistant"
+            ariaLabel="Toggle AI Assistant"
+            onClick={() => setShowAI(!showAI)}
+            className="flex items-center gap-2 bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 border border-purple-500/30"
+          >
+            <span className="text-lg">✨</span> AI Assistant
+          </Button>
         </div>
+
+        {showAI && (
+          <Card className="bg-purple-900/20 border border-purple-500/30 p-4 mb-2">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-purple-300 font-medium text-sm">
+                AI Content Generator
+              </h3>
+              <p className="text-xs text-gray-400 mb-1">
+                Type a topic or draft in the first box below, configure options,
+                and click Generate.
+              </p>
+              <div className="flex gap-4">
+                <div className="flex flex-col w-1/2">
+                  <label className="text-xs text-gray-400 mb-1">Tone</label>
+                  <select
+                    value={aiTone}
+                    onChange={(e) => setAiTone(e.target.value)}
+                    className="bg-gray-800 border border-gray-700 text-sm rounded p-2 text-gray-200 focus:outline-none focus:border-purple-500"
+                  >
+                    <option>Professional</option>
+                    <option>Casual</option>
+                    <option>Humorous</option>
+                    <option>Bold</option>
+                    <option>Empathetic</option>
+                  </select>
+                </div>
+                <div className="flex flex-col w-1/2">
+                  <label className="text-xs text-gray-400 mb-1">Language</label>
+                  <select
+                    value={aiLanguage}
+                    onChange={(e) => setAiLanguage(e.target.value)}
+                    className="bg-gray-800 border border-gray-700 text-sm rounded p-2 text-gray-200 focus:outline-none focus:border-purple-500"
+                  >
+                    <option>English</option>
+                    <option>Spanish</option>
+                    <option>French</option>
+                    <option>German</option>
+                    <option>Japanese</option>
+                  </select>
+                </div>
+              </div>
+              <Button
+                title="Generate Tweet"
+                className="bg-purple-600 hover:bg-purple-700 text-white mt-2 w-full justify-center"
+                onClick={handleGenerateAI}
+                disabled={generateContent.isLoading || !messages[0]}
+              >
+                {generateContent.isLoading ? 'Generating...' : 'Generate Tweet'}
+              </Button>
+            </div>
+          </Card>
+        )}
 
         {messages.map((msg, index) => (
           <div key={index} className="relative">
@@ -215,13 +313,44 @@ export const Composer: React.FC<ComposerProps> = ({ editThreadId }) => {
               >
                 <Icon icon="EMOTION" p={1} />
               </Button>
-              <input
-                type="datetime-local"
-                value={scheduledTime}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                className="bg-gray-800 border border-gray-700 rounded p-1.5 text-sm text-gray-300 ml-auto focus:outline-none focus:border-blue-500"
-                title="Schedule time"
-              />
+              <div className="ml-auto flex flex-col items-end gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fetchOptimalTime()}
+                    disabled={isFetchingTime}
+                    className="text-xs bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/30 px-2 py-1.5 rounded disabled:opacity-50 transition-colors"
+                    title="Auto-fill best time to post"
+                  >
+                    {isFetchingTime ? '...' : '⚡ Smart Time'}
+                  </button>
+                  <input
+                    type="datetime-local"
+                    value={scheduledTime}
+                    onChange={(e) => setScheduledTime(e.target.value)}
+                    className="bg-gray-800 border border-gray-700 rounded p-1.5 text-sm text-gray-300 focus:outline-none focus:border-blue-500"
+                    title="Schedule time"
+                  />
+                </div>
+                {dailyPlan && dailyPlan.length > 0 && (
+                  <div className="flex gap-2 text-xs">
+                    <span className="text-gray-500 pt-1">Daily Plan:</span>
+                    {dailyPlan.map((time: Date, idx: number) => (
+                      <button
+                        key={idx}
+                        onClick={() =>
+                          setScheduledTime(
+                            format(new Date(time), "yyyy-MM-dd'T'HH:mm"),
+                          )
+                        }
+                        className="bg-purple-900/30 text-purple-300 hover:bg-purple-600/50 border border-purple-500/30 px-2 py-1 rounded"
+                      >
+                        {format(new Date(time), 'h:mm a')}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           <div className="flex gap-2 items-center">
